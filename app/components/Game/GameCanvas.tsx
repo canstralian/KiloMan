@@ -12,6 +12,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const requestRef = useRef<number>(0);
   const frameCountRef = useRef<number>(0);
+  const avatarImageRef = useRef<HTMLImageElement | null>(null);
   const [dimensions, setDimensions] = React.useState({ width: 800, height: 600 });
 
   useEffect(() => {
@@ -28,7 +29,16 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-  
+
+  // Load Avatar Image
+  useEffect(() => {
+    const img = new Image();
+    img.src = 'https://github.com/canstralian.png';
+    img.onload = () => {
+      avatarImageRef.current = img;
+    };
+  }, []);
+
   // Game Constants
   const CONFIG: GameConfig = {
     gravity: 0.6,
@@ -219,37 +229,43 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
     const cx = x + p.width / 2;
 
     ctx.save();
-    
+
     // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
     ctx.ellipse(cx, y + p.height, p.width / 1.5, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Body Color
-    ctx.fillStyle = '#eab308'; // Yellow 500
-
     // Animation Offset
     const bob = Math.sin(frameCountRef.current * 0.2) * (Math.abs(p.vx) > 0.1 ? 3 : 1);
 
-    // Legs
-    const legOffset = Math.sin(frameCountRef.current * 0.4) * 10 * (Math.abs(p.vx) > 0.1 ? 1 : 0);
-    ctx.fillRect(cx - 8 + legOffset, y + 30, 6, 20); // Left Leg
-    ctx.fillRect(cx + 2 - legOffset, y + 30, 6, 20); // Right Leg
+    if (avatarImageRef.current) {
+      // Draw Avatar Image
+      ctx.drawImage(avatarImageRef.current, x, y + bob, p.width, p.height);
+    } else {
+      // Fallback to original drawing if image not loaded
+      // Body Color
+      ctx.fillStyle = '#eab308'; // Yellow 500
 
-    // Torso
-    ctx.fillRect(cx - 10, y + 15 + bob, 20, 20);
+      // Legs
+      const legOffset = Math.sin(frameCountRef.current * 0.4) * 10 * (Math.abs(p.vx) > 0.1 ? 1 : 0);
+      ctx.fillRect(cx - 8 + legOffset, y + 30, 6, 20); // Left Leg
+      ctx.fillRect(cx + 2 - legOffset, y + 30, 6, 20); // Right Leg
 
-    // Head
-    ctx.fillStyle = '#fef08a'; // Yellow 200
-    ctx.beginPath();
-    ctx.arc(cx, y + 10 + bob, 12, 0, Math.PI * 2);
-    ctx.fill();
+      // Torso
+      ctx.fillRect(cx - 10, y + 15 + bob, 20, 20);
 
-    // Eyes (Directional)
-    ctx.fillStyle = '#000';
-    const eyeDir = p.facing === 1 ? 4 : -4;
-    ctx.fillRect(cx + eyeDir - 2, y + 8 + bob, 4, 4);
+      // Head
+      ctx.fillStyle = '#fef08a'; // Yellow 200
+      ctx.beginPath();
+      ctx.arc(cx, y + 10 + bob, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes (Directional)
+      ctx.fillStyle = '#000';
+      const eyeDir = p.facing === 1 ? 4 : -4;
+      ctx.fillRect(cx + eyeDir - 2, y + 8 + bob, 4, 4);
+    }
 
     ctx.restore();
   };
